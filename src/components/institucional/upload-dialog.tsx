@@ -15,9 +15,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import type { InstitutionalType } from "@/hooks/use-institutional";
 import { toast } from "sonner";
+import { AUDIO_ACCEPT, audioContentType, isAudioFile } from "@/lib/audio-file-types";
 import { analysisColumns, tryAnalyzeAudio } from "@/lib/audio-analysis-browser";
 
-const ACCEPT = "audio/*";
+const ACCEPT = AUDIO_ACCEPT;
 const MAX_BYTES = 25 * 1024 * 1024;
 
 function sanitize(name: string) {
@@ -81,7 +82,7 @@ export function InstitutionalUploadDialog({
   const handleFile = (f: File | null) => {
     setError(null);
     if (!f) return;
-    if (!(f.type.startsWith("audio/") || /\.(mp3|wav|m4a|ogg|flac)$/i.test(f.name))) {
+    if (!isAudioFile(f)) {
       setError("Selecione um arquivo de áudio.");
       return;
     }
@@ -107,7 +108,7 @@ export function InstitutionalUploadDialog({
       const { error: upErr } = await supabase.storage
         .from("institutional")
         .upload(path, file, {
-          contentType: file.type || "audio/mpeg",
+          contentType: audioContentType(file),
           upsert: false,
         });
       if (upErr) throw upErr;
