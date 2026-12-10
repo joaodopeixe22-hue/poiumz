@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
+import { AUDIO_ACCEPT, audioContentType, isAudioFile } from "@/lib/audio-file-types";
 import { analysisColumns, tryAnalyzeAudio } from "@/lib/audio-analysis-browser";
 
 type Item = {
@@ -15,7 +16,7 @@ type Item = {
   error?: string;
 };
 
-const ACCEPT = "audio/*";
+const ACCEPT = AUDIO_ACCEPT;
 const MAX_BYTES = 50 * 1024 * 1024;
 const PARALLEL = 3;
 
@@ -61,7 +62,7 @@ export function UploadDialog({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const addFiles = (files: FileList | File[]) => {
-    const arr = Array.from(files).filter((f) => f.type.startsWith("audio/") || /\.(mp3|wav|m4a|ogg|flac)$/i.test(f.name));
+    const arr = Array.from(files).filter((f) => isAudioFile(f));
     if (arr.length === 0) {
       toast.error("Selecione arquivos de áudio.");
       return;
@@ -90,7 +91,7 @@ export function UploadDialog({
         const path = `${user.id}/${crypto.randomUUID()}-${sanitize(item.file.name)}`;
         const { error: upErr } = await supabase.storage
           .from("songs")
-          .upload(path, item.file, { contentType: item.file.type || "audio/mpeg", upsert: false });
+          .upload(path, item.file, { contentType: audioContentType(item.file), upsert: false });
         if (upErr) throw upErr;
         setItems((p) => p.map((i) => (i.id === item.id ? { ...i, progress: 80 } : i)));
         const titulo = item.file.name.replace(/\.[^.]+$/, "");
